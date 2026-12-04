@@ -1,0 +1,25 @@
+---
+- name: vhost_config | Verify certificate exists
+  ansible.builtin.stat:
+    path: '{{ item.certificate_location | default(vhost_global_certificate_location) }}'
+  register: vhost_certificates
+
+- name: Configure vhost on nginx
+  vars:
+    vhost_certificate_exists: '{{ vhost_certificates.stat.exists }}'
+  ansible.builtin.template:
+    src: nginx_vhost.j2
+    dest: '{{ __nginx_vhosts_dir }}{{ item.vhostname }}.conf'
+    owner: '{{ __nginx_webserver_owner }}'
+    group: '{{ __nginx_webserver_group }}'
+    mode: '0640'
+
+- name: Create a symbolic link
+  when: ansible_facts['os_family'] == 'Debian'
+  ansible.builtin.file:
+    src: '{{ __nginx_vhosts_dir }}{{ item.vhostname }}.conf'
+    dest: '{{ __nginx_vhosts_dir_enabled }}{{ item.vhostname }}.conf'
+    owner: '{{ __nginx_webserver_owner }}'
+    group: '{{ __nginx_webserver_group }}'
+    state: link
+  notify: Reload webserver

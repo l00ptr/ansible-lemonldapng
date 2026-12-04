@@ -1,4 +1,14 @@
 ---
+- name: Create challenge dir
+  ansible.builtin.file:
+    path: '{{ vhost_challenge_dir }}'
+    recurse: true
+    owner: '{{ __nginx_webserver_owner }}'
+    group: '{{ __nginx_webserver_group }}'
+    state: directory
+    mode: '0750'
+  when: vhost_use_acme_http_challenge
+
 - name: Copy ssl snippets
   ansible.builtin.copy:
     src: etc/nginx/snippets/ssl.conf
@@ -18,23 +28,8 @@
   loop: '{{ vhost_snippets }}'
   notify: Reload webserver
 
-- name: Configure vhost on nginx
-  ansible.builtin.template:
-    src: nginx_vhost.j2
-    dest: '{{ __nginx_vhosts_dir }}{{ item.vhostname }}.conf'
-    owner: '{{ __nginx_webserver_owner }}'
-    group: '{{ __nginx_webserver_group }}'
-    mode: '0640'
-  loop: '{{ vhost_vhosts }}'
-  notify: Reload webserver
-
-- name: Create a symbolic link
-  when: ansible_facts['os_family'] == 'Debian'
-  ansible.builtin.file:
-    src: '{{ __nginx_vhosts_dir }}{{ item.vhostname }}.conf'
-    dest: '{{ __nginx_vhosts_dir_enabled }}{{ item.vhostname }}.conf'
-    owner: '{{ __nginx_webserver_owner }}'
-    group: '{{ __nginx_webserver_group }}'
-    state: link
-  loop: '{{ vhost_vhosts }}'
-  notify: Reload webserver
+- name: Deploy Nginx virtual hosts
+  ansible.builtin.include_tasks: vhost_config.yml
+  loop: '{{ vhosts }}'
+  loop_control:
+    label: '{{ vhost.vhostname }}'

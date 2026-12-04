@@ -7,9 +7,22 @@ server {
   listen 80;
   server_name {{ item.vhostname }};
 
+{% if vhost_use_acme_http_challenge %}
+  # ACME HTTP-01 challenge
+  location ^~ /.well-known/acme-challenge/ {
+        root {{ vhost_challenge_dir }};
+        default_type text/plain;
+        auth_request off;
+        allow all;
+        try_files $uri =404;
+  }
+{% endif %}
+
   # Redirect all traffic to SSL
   rewrite ^ https://$host:{{ item.port | default(443) }}$request_uri? permanent;
 }
+
+{% if vhost_certificate_exists | default(false) %}
 
 server {
 
@@ -107,3 +120,4 @@ server {
   }
 {% endfor %}
 }
+{% endif %}
