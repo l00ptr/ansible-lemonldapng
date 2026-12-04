@@ -30,6 +30,6 @@
 
 - name: Deploy Nginx virtual hosts
   ansible.builtin.include_tasks: vhost_config.yml
-  loop: '{{ vhosts }}'
+  loop: '{{ vhost_vhosts }}'
   loop_control:
     label: '{{ item.vhostname }}'
